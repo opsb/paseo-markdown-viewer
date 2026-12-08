@@ -42,6 +42,7 @@ composer.
 | Open a file | Type a path in the toolbar and press return. Relative paths resolve against the workspace; absolute and `~/` paths are accepted as typed. |
 | Open from the composer | `/md docs/plan.md` opens a tab and brings the panel forward. No prompt is sent to the agent. |
 | Switch or close tabs | Tap a tab; tap its `×` to close. Closing the active tab moves to its neighbour. |
+| Follow a link | Tap it. Web and mail links open outside Paseo. Links to markdown files and `[[wikilinks]]` open as tabs, resolved against the current file's folder (wikilinks are not searched for across a vault). Other links do nothing. |
 | Reveal on disk | **Show in Finder** in the document footer. |
 
 ### Follow mode

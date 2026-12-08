@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Links can be pressed: web and mail links open outside Paseo, and links to markdown files and
+  `[[wikilinks]]` open as tabs.
+
 ## 0.1.0 (2026-09-15)
 
 Initial release.

@@ -1,11 +1,12 @@
 import type { PluginTheme } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import { readMarkdownFile, revealMarkdownFile } from "../shared/markdown-file";
 import { parseMarkdown } from "./markdown-parser";
 import { MarkdownView } from "./markdown-view";
+import { openTab } from "./panel-tabs";
 import { useFileWatch } from "./use-file-watch";
 
 // Live updates come from the daemon-side watcher (see useFileWatch). These polls are only a
@@ -41,6 +42,7 @@ export function MarkdownDocument({
 
   const reveal = useMutation({ mutationFn: () => revealFile({ workspaceDirectory: directory, path }) });
   const blocks = useMemo(() => (file.data ? parseMarkdown(file.data.content) : []), [file.data]);
+  const openLinked = useCallback((linked: string) => openTab(workspaceId, linked), [workspaceId]);
 
   return (
     <View style={styles.document}>
@@ -48,7 +50,7 @@ export function MarkdownDocument({
         {file.error ? (
           <Text style={styles.error}>{describeError(file.error)}</Text>
         ) : file.data ? (
-          <MarkdownView blocks={blocks} theme={theme} compact={compact} />
+          <MarkdownView blocks={blocks} theme={theme} compact={compact} path={path} onOpenFile={openLinked} />
         ) : (
           <Text style={styles.muted}>Loading…</Text>
         )}
