@@ -8,7 +8,7 @@ export type Inline =
   | { kind: "em"; children: Inline[] }
   | { kind: "code"; text: string }
   | { kind: "link"; text: string; href: string }
-  | { kind: "wikilink"; text: string };
+  | { kind: "wikilink"; text: string; target: string };
 
 export type ListItem = { depth: number; checked: boolean | null; children: Inline[] };
 
@@ -174,7 +174,7 @@ function toInline(match: RegExpMatchArray): Inline {
   const [, , code, imageAlt, wikiTarget, wikiAlias, linkText, href, strongA, strongB, emA, emB] = match;
   if (code !== undefined) return { kind: "code", text: code };
   if (imageAlt !== undefined) return { kind: "text", text: `[image: ${imageAlt || "untitled"}]` };
-  if (wikiTarget !== undefined) return { kind: "wikilink", text: wikiAlias ?? wikiTarget };
+  if (wikiTarget !== undefined) return { kind: "wikilink", text: wikiAlias ?? wikiTarget, target: wikiTarget };
   if (linkText !== undefined) return { kind: "link", text: linkText, href };
   if (strongA ?? strongB) return { kind: "strong", children: parseInlines(strongA ?? strongB) };
   return { kind: "em", children: parseInlines(emA ?? emB) };

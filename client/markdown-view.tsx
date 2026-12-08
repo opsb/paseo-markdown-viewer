@@ -1,9 +1,14 @@
 import type { PluginTheme } from "@getpaseo/plugin";
-import { Fragment, useMemo } from "react";
-import { Platform, Text, View } from "react-native";
+import { createContext, Fragment, useContext, useMemo } from "react";
+import { Linking, Platform, Text, View } from "react-native";
+import { linkTarget, wikilinkTarget, type LinkTarget } from "./link-target";
 import type { Block, Inline, ListItem } from "./markdown-parser";
 
 type Styles = ReturnType<typeof buildStyles>;
+
+// Where links lead from this document. Context, so links nested at any depth can reach it.
+type Links = { fromPath: string; openFile: (path: string) => void };
+const LinkContext = createContext<Links | null>(null);
 
 // Renders a parsed markdown block tree with React Native primitives only, so it works on
 // desktop, browser, and mobile and follows the active Paseo theme.
@@ -11,18 +16,25 @@ export function MarkdownView({
   blocks,
   theme,
   compact,
+  path,
+  onOpenFile,
 }: {
   blocks: Block[];
   theme: PluginTheme;
   compact: boolean;
+  path: string;
+  onOpenFile: (path: string) => void;
 }) {
   const styles = useMemo(() => buildStyles(theme, compact), [theme, compact]);
+  const links = useMemo(() => ({ fromPath: path, openFile: onOpenFile }), [path, onOpenFile]);
   return (
-    <View style={styles.document}>
-      {blocks.map((block, index) => (
-        <BlockView key={index} block={block} styles={styles} />
-      ))}
-    </View>
+    <LinkContext.Provider value={links}>
+      <View style={styles.document}>
+        {blocks.map((block, index) => (
+          <BlockView key={index} block={block} styles={styles} />
+        ))}
+      </View>
+    </LinkContext.Provider>
   );
 }
 
@@ -157,10 +169,28 @@ function InlineView({ inline, styles }: { inline: Inline; styles: Styles }) {
     case "code":
       return <Text style={styles.inlineCode}>{inline.text}</Text>;
     case "link":
-      return <Text style={styles.link}>{inline.text}</Text>;
     case "wikilink":
-      return <Text style={styles.link}>{inline.text}</Text>;
+      return <LinkView inline={inline} styles={styles} />;
   }
+}
+
+function LinkView({ inline, styles }: { inline: Extract<Inline, { kind: "link" | "wikilink" }>; styles: Styles }) {
+  const links = useContext(LinkContext);
+  const target: LinkTarget = !links
+    ? null
+    : inline.kind === "link"
+      ? linkTarget(inline.href, links.fromPath)
+      : wikilinkTarget(inline.target, links.fromPath);
+  if (!links || !target) return <Text style={styles.link}>{inline.text}</Text>;
+  const open = () => {
+    if (target.kind === "file") links.openFile(target.path);
+    else Linking.openURL(target.url).catch((error) => console.warn("Could not open link", error));
+  };
+  return (
+    <Text accessibilityRole="link" onPress={open} style={styles.link}>
+      {inline.text}
+    </Text>
+  );
 }
 
 const monospace = Platform.select({ ios: "Menlo", android: "monospace", default: "monospace" });
